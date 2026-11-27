@@ -8,7 +8,7 @@ window.APP_CONFIG = {
     appId: "1:143256271352:web:e2dcdc7778fa12e5093e0d",
     measurementId: "G-SMRD3682F0"
   },
-  cloudinary: {   /* مطلوبة في admin.html بس */
+  cloudinary: {
     cloudName: "y1r06rum",
     uploadPreset: "My Little Reader"
   }
