@@ -60,22 +60,25 @@ footer{text-align:center;color:#a99bb6;font-size:13px;padding:24px 0 34px}
     <div id="items"></div>
   </div>
 </div>
-<script>
-/* ===== الإعدادات: الصق قيمك هنا (نفس القيم في الملفين index.html و admin.html) ===== */
-const CONFIG = {
-  firebase: { apiKey:"AIzaSyD_HS8UGp-ajAfzMMsgN362Gsh5JIlDbGU", authDomain:"my-little-reader.firebaseapp.com", projectId:"my-little-reader", appId:"1:1095153870912:web:2816164dc729ac731897a5" },
-  cloudinary: { cloudName:"y1r06rum", uploadPreset:"My Little Reader" }   /* Cloudinary مطلوبة في admin.html بس */
-};
-/* ===================================================================================== */
-</script>
+<script src="config.js"></script>
 <script type="module">
 const $=s=>document.querySelector(s);
+const CONFIG=window.APP_CONFIG||{};
+const _bad=v=>!v||/PASTE|^\s*$/.test(String(v));
+const _fb=CONFIG.firebase||{};
+if(!window.APP_CONFIG||_bad(_fb.apiKey)||_bad(_fb.projectId)||_bad(_fb.appId)){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:#FEF9F6;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;direction:rtl;font:600 18px/1.9 Cairo,sans-serif;color:#603480';
+  d.textContent='إعدادات الموقع ناقصة. افتح ملف config.js وحط فيه قيم Firebase الصحيحة بدل PASTE_...، وتأكد إن config.js مرفوع جنب الصفحة بنفس المجلد.';
+  document.body.appendChild(d);
+  await new Promise(()=>{});
+}
 const fb=CONFIG.firebase;
 const WELCOME='أهلاً بك في المستوى الأول';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ICON='<svg width="64" height="64" viewBox="0 0 24 24" fill="#FB516A"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>';
 let items=[];
-const sortF=(a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0);
+const sortF=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar',{numeric:true,sensitivity:'base'});
 const itemHtml=x=>`<div class="item"><h3>${esc(x.name||'')}</h3>`+
   (x.type==='video'?`<video controls playsinline preload="metadata" src="${esc(x.url)}"></video>`:
    x.type==='audio'?`<audio controls src="${esc(x.url)}"></audio>`:
