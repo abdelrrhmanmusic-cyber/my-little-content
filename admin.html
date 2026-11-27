@@ -72,17 +72,12 @@ input[type=text],input[type=email],input[type=password]{width:100%;padding:11px 
 .dlg .bs{display:flex;gap:10px;justify-content:center}
 .dlg button{font:inherit;border:0;border-radius:999px;padding:10px 24px;cursor:pointer;background:var(--l);color:var(--p)}
 .dlg button.ok{background:var(--c);color:#fff}
+.toast{position:fixed;left:12px;right:12px;bottom:16px;background:#c0392b;color:#fff;border-radius:16px;padding:12px 16px;z-index:120;font-size:15px;line-height:1.6;box-shadow:0 6px 24px rgba(0,0,0,.3);text-align:right}
+.toast.okk{background:#2e8b57}
 </style>
 </head>
 <body>
-<script>
-/* ===== الإعدادات: الصق قيمك هنا (نفس القيم في الملفين index.html و admin.html) ===== */
-const CONFIG = {
-  firebase: { apiKey:"AIzaSyD_HS8UGp-ajAfzMMsgN362Gsh5JIlDbGU", authDomain:"my-little-reader.firebaseapp.com", projectId:"my-little-reader", appId:"1:1095153870912:web:2816164dc729ac731897a5" },
-  cloudinary: { cloudName:"y1r06rum", uploadPreset:"My Little Reader" }   /* Cloudinary مطلوبة في admin.html بس */
-};
-/* ===================================================================================== */
-</script>
+<script src="config.js"></script>
 <header><div class="logo">My Little <b>Reader</b></div></header>
 <section class="hero"><h1 id="title">لوحة التحكم</h1></section>
 
@@ -109,6 +104,16 @@ const CONFIG = {
 
 <script type="module">
 const $=s=>document.querySelector(s);
+const CONFIG=window.APP_CONFIG||{};
+const _bad=v=>!v||/PASTE|^\s*$/.test(String(v));
+const _fb=CONFIG.firebase||{};
+if(!window.APP_CONFIG||_bad(_fb.apiKey)||_bad(_fb.projectId)||_bad(_fb.appId)||_bad((CONFIG.cloudinary||{}).cloudName)||_bad((CONFIG.cloudinary||{}).uploadPreset)){
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;inset:0;background:#FEF9F6;z-index:200;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;direction:rtl;font:600 18px/1.9 Cairo,sans-serif;color:#603480';
+  d.textContent='إعدادات الموقع ناقصة. افتح ملف config.js وحط فيه قيم Firebase و Cloudinary الصحيحة بدل PASTE_...، وتأكد إن config.js مرفوع جنب الصفحة بنفس المجلد.';
+  document.body.appendChild(d);
+  await new Promise(()=>{});
+}
 const fb=CONFIG.firebase, cl=CONFIG.cloudinary;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ICON='<svg width="64" height="64" viewBox="0 0 24 24" fill="#FB516A"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>';
@@ -121,7 +126,7 @@ let items=[], store;
   const U=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
   const app=A.initializeApp(fb), db=F.getFirestore(app), au=U.getAuth(app), col=F.collection(db,'items');
   store={
-    watch:cb=>F.onSnapshot(col,s=>cb(s.docs.map(d=>({id:d.id,...d.data()})))),
+    watch:(cb,eb)=>F.onSnapshot(col,s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),eb),
     add:o=>F.addDoc(col,{...o,createdAt:Date.now()}),
     upd:(id,p)=>F.updateDoc(F.doc(db,'items',id),p),
     del:id=>F.deleteDoc(F.doc(db,'items',id)),
@@ -135,7 +140,7 @@ $('#lbtn').onclick=async()=>{$('#lerr').textContent='';try{await store.login($('
 $('#out').onclick=()=>store.logout();
 
 const cur=()=>{const m=location.hash.match(/^#f([\w-]+)$/);return m?m[1]:'root'};
-const sortF=(a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0);
+const sortF=(a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar',{numeric:true,sensitivity:'base'});
 const foldersL=()=>items.filter(x=>x.type==='folder').sort(sortF);
 const inFolder=n=>items.filter(x=>x.type!=='folder'&&(x.folder||'root')===n).sort(sortF);
 function render(){
@@ -148,9 +153,18 @@ function render(){
   const fl=root?foldersL():[];
   $('#home').innerHTML=fl.map(x=>`<div class="fold" style="position:relative;cursor:pointer" data-open="${x.id}">${ICON}${esc(x.name)}<div style="margin-top:8px"><button class="b s sm" data-fa="rn" data-id="${x.id}">اسم</button> <button class="b s sm" data-fa="del" data-id="${x.id}">حذف</button></div></div>`).join('');
   const list=inFolder(n);
-  $('#list').innerHTML=list.map((x,i)=>`<div class="row" draggable="true" data-id="${x.id}"><span class="hnd">⋮⋮</span><div class="nm">${esc(x.name||'')}<div class="tp">${TYPE[x.type]||'ملف'}</div></div><button class="ar" data-a="up" data-id="${x.id}" ${i==0?'disabled':''}>↑</button><button class="ar" data-a="dn" data-id="${x.id}" ${i==list.length-1?'disabled':''}>↓</button><button class="b s sm" data-a="rn" data-id="${x.id}">اسم</button><button class="b s sm" data-a="del" data-id="${x.id}">حذف</button></div>`).join('');
+  $('#list').innerHTML=list.map(x=>`<div class="row" data-id="${x.id}"><div class="nm">${esc(x.name||'')}<div class="tp">${TYPE[x.type]||'ملف'}</div></div><button class="b s sm" data-a="rn" data-id="${x.id}">اسم</button><button class="b s sm" data-a="del" data-id="${x.id}">حذف</button></div>`).join('');
   $('#empty').classList.toggle('hide',fl.length+list.length>0);
 }
+
+function errAr(e){const c=(e&&e.code)||'',m=(e&&e.message)||'';
+  if(c.includes('permission-denied'))return 'مفيش صلاحية كتابة في Firestore. لازم تضيف القاعدة: match /items/{id} { allow read: if true; allow write: if request.auth != null; } في Firebase > Firestore Database > Rules وتضغط Publish، وتتأكد إنك داخل بالإيميل.';
+  if(c.includes('unauthenticated'))return 'لازم تسجل دخول الأول.';
+  if(c.includes('unavailable')||c.includes('network'))return 'مفيش اتصال بالنت أو Firebase.';
+  if(c.includes('failed-precondition'))return 'Firestore Database مش متفعلة في المشروع (Build > Firestore Database > Create database).';
+  return 'حصلت مشكلة: '+(c||m||'غير معروفة');}
+function toast(t,ok){const d=document.createElement('div');d.className='toast'+(ok?' okk':'');d.textContent=t;d.onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),ok?2500:14000)}
+const run=async p=>{try{await p;return true}catch(e){console.error(e);toast(errAr(e));return false}};
 
 function dlg(title,withInput,def,okText){return new Promise(res=>{
   const d=document.createElement('div');d.className='dlg';
@@ -167,36 +181,24 @@ function dlg(title,withInput,def,okText){return new Promise(res=>{
 const askName=(t,def)=>dlg(t,true,def,'تمام');
 const askYes=t=>dlg(t,false,'','حذف');
 addEventListener('hashchange',render);
-$('#newFolder').onclick=async()=>{const v=await askName('اسم المجلد','');if(v&&v.trim())store.add({type:'folder',name:v.trim(),folder:'root',order:foldersL().length})};
+$('#newFolder').onclick=async()=>{const v=await askName('اسم المجلد','');if(v&&v.trim()){if(await run(store.add({type:'folder',name:v.trim(),folder:'root'})))toast('اتعمل المجلد',1)}};
 $('#home').onclick=async e=>{
   const b=e.target.closest('[data-fa]');
   if(b){e.stopPropagation();const fo=items.find(x=>x.id===b.dataset.id);
-    if(b.dataset.fa==='rn'){const v=await askName('الاسم الجديد',fo.name);if(v&&v.trim())store.upd(fo.id,{name:v.trim()})}
+    if(b.dataset.fa==='rn'){const v=await askName('الاسم الجديد',fo.name);if(v&&v.trim())await run(store.upd(fo.id,{name:v.trim()}))}
     if(b.dataset.fa==='del'){const kids=items.filter(x=>x.folder===fo.id);
-      if(await askYes('حذف المجلد "'+fo.name+'"'+(kids.length?' وكل اللي جواه ('+kids.length+' ملف)':'')+' من الموقع؟ (الملفات بتفضل في Cloudinary)')){for(const k of kids)await store.del(k.id);await store.del(fo.id)}}
+      if(await askYes('حذف المجلد "'+fo.name+'"'+(kids.length?' وكل اللي جواه ('+kids.length+' ملف)':'')+' من الموقع؟ (الملفات بتفضل في Cloudinary)')){await run((async()=>{for(const k of kids)await store.del(k.id);await store.del(fo.id)})())}}
     return}
   const o=e.target.closest('[data-open]');if(o)location.hash='f'+o.dataset.open;
 };
 
-async function saveOrder(arr){for(let i=0;i<arr.length;i++){if(arr[i].order!==i)await store.upd(arr[i].id,{order:i})}}
 $('#list').onclick=async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;
   const n=cur(),list=inFolder(n),i=list.findIndex(x=>x.id===b.dataset.id),a=b.dataset.a;
-  if(a==='up'&&i>0){[list[i-1],list[i]]=[list[i],list[i-1]];await saveOrder(list)}
-  if(a==='dn'&&i<list.length-1){[list[i+1],list[i]]=[list[i],list[i+1]];await saveOrder(list)}
-  if(a==='rn'){const v=await askName('الاسم الجديد',list[i].name);if(v&&v.trim())store.upd(list[i].id,{name:v.trim()})}
-  if(a==='del'&&await askYes('حذف "'+list[i].name+'" من الموقع؟ (الملف نفسه بيفضل في Cloudinary)')){await store.del(list[i].id);await saveOrder(inFolder(n))}
+  if(a==='rn'){const v=await askName('الاسم الجديد',list[i].name);if(v&&v.trim())await run(store.upd(list[i].id,{name:v.trim()}))}
+  if(a==='del'&&await askYes('حذف "'+list[i].name+'" من الموقع؟ (الملف نفسه بيفضل في Cloudinary)'))await run(store.del(list[i].id))
 };
 /* سحب وإفلات (للكمبيوتر). على الموبايل استخدم الأسهم */
-let dragId=null;
-$('#list').addEventListener('dragstart',e=>{const r=e.target.closest('.row');if(r){dragId=r.dataset.id;r.classList.add('drag')}});
-$('#list').addEventListener('dragend',e=>{e.target.closest('.row')?.classList.remove('drag')});
-$('#list').addEventListener('dragover',e=>e.preventDefault());
-$('#list').addEventListener('drop',async e=>{
-  e.preventDefault();const r=e.target.closest('.row');if(!r||!dragId||r.dataset.id===dragId)return;
-  const list=inFolder(cur()),from=list.findIndex(x=>x.id===dragId),to=list.findIndex(x=>x.id===r.dataset.id);
-  const [m]=list.splice(from,1);list.splice(to,0,m);dragId=null;await saveOrder(list);
-});
 
 $('#upBtn').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{[...e.target.files].forEach(upload);e.target.value=''};
@@ -206,17 +208,16 @@ function upload(f){
   const row=document.createElement('div');row.className='up';
   row.innerHTML=`${esc(f.name)}<div class="prog"><i></i></div><span class="st">جاري الرفع...</span>`;
   $('#ups').appendChild(row);const bar=row.querySelector('i'),st=row.querySelector('.st');
-  const order=inFolder(n).length;
   const x=new XMLHttpRequest();x.open('POST',`https://api.cloudinary.com/v1_1/${cl.cloudName}/auto/upload`);
   x.upload.onprogress=e=>{if(e.lengthComputable)bar.style.width=(e.loaded/e.total*100)+'%'};
-  x.onload=async()=>{try{const r=JSON.parse(x.responseText);if(!r.secure_url)throw new Error(r.error&&r.error.message||'');await store.add({folder:n,name,type,url:r.secure_url,order});row.remove()}catch(err){st.textContent='فشل الرفع: '+(err.message||'تأكد من الإعدادات أو حجم الملف');st.style.color='#c0392b'}};
+  x.onload=async()=>{try{const r=JSON.parse(x.responseText);if(!r.secure_url)throw new Error(r.error&&r.error.message||'');await store.add({folder:n,name,type,url:r.secure_url});row.remove()}catch(err){st.textContent=err.code?'اترفع على Cloudinary بس فشل الحفظ في الموقع. '+errAr(err):'فشل الرفع: '+(err.message||'تأكد من الإعدادات أو حجم الملف');st.style.color='#c0392b'}};
   x.onerror=()=>{st.textContent='فشل الرفع (النت)';st.style.color='#c0392b'};
   const fd=new FormData();fd.append('file',f);fd.append('upload_preset',cl.uploadPreset);x.send(fd);
 }
 render();
 store.onAuth(u=>{
   $('#login').classList.toggle('hide',!!u);$('#app').classList.toggle('hide',!u);
-  if(u&&!window._w){window._w=1;store.watch(d=>{items=d;render()})}
+  if(u&&!window._w){window._w=1;store.watch(d=>{items=d;render()},e=>toast(errAr(e)))}
 });
 </script>
 </body>
