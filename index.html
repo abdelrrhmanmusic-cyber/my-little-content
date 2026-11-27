@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Little Reader</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;700;800&family=Cairo:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{--p:#603480;--c:#FB516A;--bg:#FEF9F6;--t:#4a3a58;--l:#f0e8f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t);font-family:'Cairo',sans-serif;overflow-x:hidden}
+header{background:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(96,52,128,.06)}
+.logo{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1;font-size:26px;color:var(--c);white-space:nowrap;direction:ltr}
+.logo b{color:var(--p);font-weight:800}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.hero{position:relative;text-align:center;padding:36px 16px 44px;background:linear-gradient(#f3e8fa,#FEF9F6);overflow:hidden}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;opacity:.55}
+.hero:before{width:150px;height:150px;background:#fbd3da;top:-50px;left:-40px}
+.hero:after{width:110px;height:110px;background:#e6d6f3;bottom:-30px;right:-20px}
+.hero h1{position:relative;font-family:'Baloo Bhaijaan 2','Cairo';font-weight:800;color:var(--p);font-size:29px;line-height:1.3;margin:0 0 8px}
+.hero h1 span{color:var(--c)}
+.hero p{position:relative;margin:0;font-size:17px;color:#7a6a88}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:-22px 0 28px;position:relative}
+.tile{border-radius:24px;padding:20px 12px;text-align:center;color:#fff;text-decoration:none;font-family:'Baloo Bhaijaan 2','Cairo';font-weight:700;font-size:22px;box-shadow:0 8px 22px rgba(96,52,128,.16);transition:transform .15s}
+.tile:active{transform:scale(.97)}
+.tile svg{display:block;margin:0 auto 6px}
+.t1{background:var(--c)}.t2{background:var(--p)}
+h2{font-family:'Baloo Bhaijaan 2','Cairo';color:var(--p);font-size:24px;margin:8px 4px 14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding-bottom:40px}
+.card{background:#fff;border-radius:22px;padding:12px;text-decoration:none;color:inherit;box-shadow:0 4px 16px rgba(96,52,128,.09);display:block;transition:transform .15s}
+.card:active{transform:scale(.97)}
+.th{height:96px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.v .th{background:linear-gradient(135deg,#e6d6f3,#fbd3da)}
+.a .th{background:#fde7ea}
+.card .n{font-weight:600;font-size:15px;text-align:center}
+.card .k{display:block;text-align:center;font-size:12px;color:#9a8aa8;margin-top:2px}
+footer{text-align:center;color:#a99bb6;font-size:13px;padding:24px 0 34px}
+.folders{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:6px 0 44px}
+.fold{background:#fff;border-radius:24px;padding:18px 10px;text-align:center;text-decoration:none;color:var(--p);font-family:'Baloo Bhaijaan 2','Cairo';font-weight:700;font-size:19px;box-shadow:0 4px 16px rgba(96,52,128,.09);transition:transform .15s}
+.fold:active{transform:scale(.97)}
+.fold svg{display:block;margin:0 auto 6px}
+.back{display:inline-block;margin:6px 0 4px;color:var(--c);font-weight:600;text-decoration:none;cursor:pointer}
+.item{background:#fff;border-radius:22px;padding:14px;margin-bottom:16px;box-shadow:0 4px 16px rgba(96,52,128,.09)}
+.item h3{margin:0 0 10px;font-family:'Baloo Bhaijaan 2','Cairo';color:var(--p);font-size:19px}
+.item video,.item audio,.item img{width:100%;border-radius:14px;display:block}.item video{background:#000}
+.empty{text-align:center;color:#9a8aa8;padding:40px 10px}
+.hide{display:none!important}
+.btn{display:inline-block;background:var(--c);color:#fff;text-decoration:none;border-radius:24px;padding:10px 24px;font-weight:600}
+@media(min-width:700px){.folders{grid-template-columns:repeat(5,1fr)}}
+@media(min-width:700px){.hero h1{font-size:44px}}
+</style>
+</head>
+<body>
+<header><div class="logo">My Little <b>Reader</b></div></header>
+<div id="demo" class="hide" style="background:#fff3cd;color:#7a5b00;text-align:center;font-size:13px;padding:6px">وضع تجريبي: الإعدادات فاضية.</div>
+<section class="hero"><h1 id="title">أهلاً بك في المستوى الأول</h1></section>
+<div class="wrap">
+  <div id="home" class="folders"></div>
+  <div id="folder" class="hide">
+    <a class="back" href="#">&rarr; رجوع</a>
+    <div id="items"></div>
+  </div>
+</div>
+<script>
+/* ===== الإعدادات: الصق قيمك هنا (نفس القيم في الملفين index.html و admin.html) ===== */
+const CONFIG = {
+  firebase: { apiKey:"AIzaSyD_HS8UGp-ajAfzMMsgN362Gsh5JIlDbGU", authDomain:"my-little-reader.firebaseapp.com", projectId:"my-little-reader", appId:"1:1095153870912:web:2816164dc729ac731897a5" },
+  cloudinary: { cloudName:"y1r06rum", uploadPreset:"My Little Reader" }   /* Cloudinary مطلوبة في admin.html بس */
+};
+/* ===================================================================================== */
+</script>
+<script type="module">
+const $=s=>document.querySelector(s);
+const fb=CONFIG.firebase, LIVE=!!(fb.apiKey&&fb.projectId);
+const WELCOME='أهلاً بك في المستوى الأول', N=10;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON='<svg width="64" height="64" viewBox="0 0 24 24" fill="#FB516A"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>';
+$('#home').innerHTML=Array.from({length:N},(_,i)=>`<a class="fold" href="#f${i+1}">${ICON}المجلد ${i+1}</a>`).join('');
+let items=[];
+function render(){
+  const m=location.hash.match(/^#f(\d+)$/), n=m&&+m[1], ok=n>=1&&n<=N;
+  $('#home').classList.toggle('hide',ok); $('#folder').classList.toggle('hide',!ok);
+  $('#title').textContent=ok?'المجلد '+n:WELCOME;
+  if(!ok)return;
+  const list=items.filter(x=>+x.folder===n).sort((a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0));
+  $('#items').innerHTML=list.length?list.map(x=>`<div class="item"><h3>${esc(x.name||'')}</h3>`+
+    (x.type==='video'?`<video controls playsinline preload="metadata" src="${esc(x.url)}"></video>`:
+     x.type==='audio'?`<audio controls src="${esc(x.url)}"></audio>`:
+     x.type==='image'?`<img src="${esc(x.url)}" alt="">`:
+     `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">فتح الملف</a>`)+'</div>').join(''):'<div class="empty">لسه مفيش محتوى في المجلد ده.</div>';
+}
+addEventListener('hashchange',render);
+if(LIVE){
+  try{
+    const A=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
+    const F=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+    const db=F.getFirestore(A.initializeApp(fb));
+    F.onSnapshot(F.collection(db,'items'),s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{$('#items').innerHTML='<div class="empty">تعذر تحميل المحتوى.</div>'});
+  }catch(e){$('#items').innerHTML='<div class="empty">تعذر تحميل المحتوى.</div>'}
+}else{
+  $('#demo').classList.remove('hide');
+  items=JSON.parse(localStorage.getItem('mlr_items')||'[]');
+}
+render();
+</script>
+</body>
+</html>
