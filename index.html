@@ -10,8 +10,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t);font-family:'Cairo',sans-serif;overflow-x:hidden}
 header{background:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(96,52,128,.06)}
-.logo{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1;font-size:26px;color:var(--c);white-space:nowrap;direction:ltr}
-.logo b{color:var(--p);font-weight:800}
+.logo{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1;font-size:26px;color:var(--p);white-space:nowrap;direction:ltr}
+.logo b{color:var(--c);font-weight:800}
 .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
 .hero{position:relative;text-align:center;padding:36px 16px 44px;background:linear-gradient(#f3e8fa,#FEF9F6);overflow:hidden}
 .hero:before,.hero:after{content:"";position:absolute;border-radius:50%;opacity:.55}
@@ -52,7 +52,6 @@ footer{text-align:center;color:#a99bb6;font-size:13px;padding:24px 0 34px}
 </head>
 <body>
 <header><div class="logo">My Little <b>Reader</b></div></header>
-<div id="demo" class="hide" style="background:#fff3cd;color:#7a5b00;text-align:center;font-size:13px;padding:6px">وضع تجريبي: الإعدادات فاضية.</div>
 <section class="hero"><h1 id="title">أهلاً بك في المستوى الأول</h1></section>
 <div class="wrap">
   <div id="home" class="folders"></div>
@@ -71,35 +70,40 @@ const CONFIG = {
 </script>
 <script type="module">
 const $=s=>document.querySelector(s);
-const fb=CONFIG.firebase, LIVE=!!(fb.apiKey&&fb.projectId);
-const WELCOME='أهلاً بك في المستوى الأول', N=10;
+const fb=CONFIG.firebase;
+const WELCOME='أهلاً بك في المستوى الأول';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ICON='<svg width="64" height="64" viewBox="0 0 24 24" fill="#FB516A"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>';
-$('#home').innerHTML=Array.from({length:N},(_,i)=>`<a class="fold" href="#f${i+1}">${ICON}المجلد ${i+1}</a>`).join('');
 let items=[];
+const sortF=(a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0);
+const itemHtml=x=>`<div class="item"><h3>${esc(x.name||'')}</h3>`+
+  (x.type==='video'?`<video controls playsinline preload="metadata" src="${esc(x.url)}"></video>`:
+   x.type==='audio'?`<audio controls src="${esc(x.url)}"></audio>`:
+   x.type==='image'?`<img src="${esc(x.url)}" alt="">`:
+   `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">فتح الملف</a>`)+'</div>';
 function render(){
-  const m=location.hash.match(/^#f(\d+)$/), n=m&&+m[1], ok=n>=1&&n<=N;
-  $('#home').classList.toggle('hide',ok); $('#folder').classList.toggle('hide',!ok);
-  $('#title').textContent=ok?'المجلد '+n:WELCOME;
-  if(!ok)return;
-  const list=items.filter(x=>+x.folder===n).sort((a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0));
-  $('#items').innerHTML=list.length?list.map(x=>`<div class="item"><h3>${esc(x.name||'')}</h3>`+
-    (x.type==='video'?`<video controls playsinline preload="metadata" src="${esc(x.url)}"></video>`:
-     x.type==='audio'?`<audio controls src="${esc(x.url)}"></audio>`:
-     x.type==='image'?`<img src="${esc(x.url)}" alt="">`:
-     `<a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">فتح الملف</a>`)+'</div>').join(''):'<div class="empty">لسه مفيش محتوى في المجلد ده.</div>';
+  const m=location.hash.match(/^#f([\w-]+)$/);
+  const f=m&&items.find(x=>x.id===m[1]&&x.type==='folder');
+  $('#home').classList.toggle('hide',!!f); $('#folder').classList.toggle('hide',!f);
+  $('#title').textContent=f?f.name:WELCOME;
+  if(f){
+    const list=items.filter(x=>x.type!=='folder'&&x.folder===f.id).sort(sortF);
+    $('#items').innerHTML=list.length?list.map(itemHtml).join(''):'<div class="empty">لسه مفيش محتوى في المجلد ده.</div>';
+    return;
+  }
+  const fl=items.filter(x=>x.type==='folder').sort(sortF), rl=items.filter(x=>x.type!=='folder'&&(x.folder||'root')==='root').sort(sortF);
+  $('#home').innerHTML=(fl.length?fl.map(x=>`<a class="fold" href="#f${x.id}">${ICON}${esc(x.name)}</a>`).join(''):'')+
+    (rl.length?`<div style="grid-column:1/-1">${rl.map(itemHtml).join('')}</div>`:'')+
+    (!fl.length&&!rl.length?'<div class="empty" style="grid-column:1/-1">لسه مفيش محتوى.</div>':'');
 }
 addEventListener('hashchange',render);
-if(LIVE){
+{
   try{
     const A=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
     const F=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
     const db=F.getFirestore(A.initializeApp(fb));
     F.onSnapshot(F.collection(db,'items'),s=>{items=s.docs.map(d=>({id:d.id,...d.data()}));render()},()=>{$('#items').innerHTML='<div class="empty">تعذر تحميل المحتوى.</div>'});
   }catch(e){$('#items').innerHTML='<div class="empty">تعذر تحميل المحتوى.</div>'}
-}else{
-  $('#demo').classList.remove('hide');
-  items=JSON.parse(localStorage.getItem('mlr_items')||'[]');
 }
 render();
 </script>
