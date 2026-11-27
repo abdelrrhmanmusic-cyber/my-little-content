@@ -11,8 +11,8 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--t);font-family:'Cairo',sans-serif;overflow-x:hidden}
 header{background:#fff;padding:14px 18px;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 12px rgba(96,52,128,.06)}
-.logo{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1;font-size:26px;color:var(--c);white-space:nowrap;direction:ltr}
-.logo b{color:var(--p);font-weight:800}
+.logo{font-family:'Baloo Bhaijaan 2',sans-serif;font-weight:800;line-height:1;font-size:26px;color:var(--p);white-space:nowrap;direction:ltr}
+.logo b{color:var(--c);font-weight:800}
 .wrap{max-width:1000px;margin:0 auto;padding:0 16px}
 .hero{position:relative;text-align:center;padding:36px 16px 44px;background:linear-gradient(#f3e8fa,#FEF9F6);overflow:hidden}
 .hero:before,.hero:after{content:"";position:absolute;border-radius:50%;opacity:.55}
@@ -76,7 +76,6 @@ const CONFIG = {
 /* ===================================================================================== */
 </script>
 <header><div class="logo">My Little <b>Reader</b></div></header>
-<div id="demo" class="hide" style="background:#fff3cd;color:#7a5b00;text-align:center;font-size:13px;padding:6px">وضع تجريبي: الإعدادات فاضية، الملفات بتتحفظ على جهازك بس.</div>
 <section class="hero"><h1 id="title">لوحة التحكم</h1></section>
 
 <div id="login" class="login hide">
@@ -87,29 +86,28 @@ const CONFIG = {
 </div>
 
 <div class="wrap hide" id="app">
-  <div id="home" class="folders"></div>
-  <div id="folder" class="hide">
-    <div class="bar">
-      <a class="back" href="#" style="margin:0">&rarr; رجوع</a><span class="sp"></span>
-      <button class="b" id="upBtn">رفع ملفات</button>
-      <input type="file" id="file" multiple class="hide">
-    </div>
-    <div id="ups"></div>
-    <div id="list"></div>
+  <div class="bar">
+    <a class="back hide" id="backLink" href="#" style="margin:0">&rarr; رجوع</a><span class="sp"></span>
+    <button class="b s hide" id="newFolder">+ مجلد</button>
+    <button class="b" id="upBtn">رفع ملف</button>
+    <input type="file" id="file" multiple class="hide">
   </div>
+  <div id="ups"></div>
+  <div id="home" class="folders"></div>
+  <div id="list"></div>
+  <div class="empty hide" id="empty">لسه فاضي. اضغط "+ مجلد" أو "رفع ملف".</div>
   <div style="text-align:center;padding:10px 0 40px"><button class="b s sm" id="out">خروج</button></div>
 </div>
 
 <script type="module">
 const $=s=>document.querySelector(s);
-const fb=CONFIG.firebase, cl=CONFIG.cloudinary, LIVE=!!(fb.apiKey&&fb.projectId&&cl.cloudName&&cl.uploadPreset);
-const N=10;
+const fb=CONFIG.firebase, cl=CONFIG.cloudinary;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const ICON='<svg width="64" height="64" viewBox="0 0 24 24" fill="#FB516A"><path d="M10 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-8z"/></svg>';
 const TYPE={video:'فيديو',audio:'صوت',image:'صورة',file:'ملف'};
 let items=[], store;
 
-if(LIVE){
+{
   const A=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
   const F=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
   const U=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js');
@@ -123,35 +121,39 @@ if(LIVE){
     logout:()=>U.signOut(au),
     onAuth:cb=>U.onAuthStateChanged(au,cb)
   };
-}else{
-  $('#demo').classList.remove('hide');
-  const K='mlr_items';let data=JSON.parse(localStorage.getItem(K)||'[]');
-  const subs=[];const save=()=>localStorage.setItem(K,JSON.stringify(data.filter(x=>!String(x.url).startsWith('blob:'))));
-  const fire=()=>subs.forEach(f=>f(data.slice()));
-  store={
-    watch:cb=>{subs.push(cb);cb(data.slice())},
-    add:async o=>{data.push({...o,id:'i'+Date.now()+Math.random().toString(36).slice(2,6),createdAt:Date.now()});save();fire()},
-    upd:async(id,p)=>{Object.assign(data.find(x=>x.id===id),p);save();fire()},
-    del:async id=>{data=data.filter(x=>x.id!==id);save();fire()},
-    login:async()=>{},logout:async()=>{},onAuth:cb=>cb({demo:1})
-  };
 }
 
 $('#lbtn').onclick=async()=>{$('#lerr').textContent='';try{await store.login($('#em').value.trim(),$('#pw').value)}catch(e){$('#lerr').textContent='الإيميل أو كلمة السر غلط'}};
 $('#out').onclick=()=>store.logout();
 
-$('#home').innerHTML=Array.from({length:N},(_,i)=>`<a class="fold" href="#f${i+1}">${ICON}المجلد ${i+1}</a>`).join('');
-const cur=()=>{const m=location.hash.match(/^#f(\d+)$/);const n=m&&+m[1];return n>=1&&n<=N?n:0};
-const inFolder=n=>items.filter(x=>+x.folder===n).sort((a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0));
+const cur=()=>{const m=location.hash.match(/^#f([\w-]+)$/);return m?m[1]:'root'};
+const sortF=(a,b)=>(a.order??0)-(b.order??0)||(a.createdAt??0)-(b.createdAt??0);
+const foldersL=()=>items.filter(x=>x.type==='folder').sort(sortF);
+const inFolder=n=>items.filter(x=>x.type!=='folder'&&(x.folder||'root')===n).sort(sortF);
 function render(){
-  const n=cur();
-  $('#home').classList.toggle('hide',!!n);$('#folder').classList.toggle('hide',!n);
-  $('#title').textContent=n?'المجلد '+n:'لوحة التحكم';
-  if(!n)return;
+  let n=cur();
+  if(n!=='root'&&!items.find(x=>x.id===n&&x.type==='folder')&&items.length){n='root';}
+  const f=items.find(x=>x.id===n&&x.type==='folder');
+  const root=n==='root';
+  $('#backLink').classList.toggle('hide',root);$('#newFolder').classList.toggle('hide',!root);
+  $('#title').textContent=root?'لوحة التحكم':(f?f.name:'...');
+  const fl=root?foldersL():[];
+  $('#home').innerHTML=fl.map(x=>`<div class="fold" style="position:relative;cursor:pointer" data-open="${x.id}">${ICON}${esc(x.name)}<div style="margin-top:8px"><button class="b s sm" data-fa="rn" data-id="${x.id}">اسم</button> <button class="b s sm" data-fa="del" data-id="${x.id}">حذف</button></div></div>`).join('');
   const list=inFolder(n);
-  $('#list').innerHTML=list.length?list.map((x,i)=>`<div class="row" draggable="true" data-id="${x.id}"><span class="hnd">⋮⋮</span><div class="nm">${esc(x.name||'')}<div class="tp">${TYPE[x.type]||'ملف'}</div></div><button class="ar" data-a="up" data-id="${x.id}" ${i==0?'disabled':''}>↑</button><button class="ar" data-a="dn" data-id="${x.id}" ${i==list.length-1?'disabled':''}>↓</button><button class="b s sm" data-a="rn" data-id="${x.id}">اسم</button><button class="b s sm" data-a="del" data-id="${x.id}">حذف</button></div>`).join(''):'<div class="empty">المجلد فاضي. اضغط "رفع ملفات".</div>';
+  $('#list').innerHTML=list.map((x,i)=>`<div class="row" draggable="true" data-id="${x.id}"><span class="hnd">⋮⋮</span><div class="nm">${esc(x.name||'')}<div class="tp">${TYPE[x.type]||'ملف'}</div></div><button class="ar" data-a="up" data-id="${x.id}" ${i==0?'disabled':''}>↑</button><button class="ar" data-a="dn" data-id="${x.id}" ${i==list.length-1?'disabled':''}>↓</button><button class="b s sm" data-a="rn" data-id="${x.id}">اسم</button><button class="b s sm" data-a="del" data-id="${x.id}">حذف</button></div>`).join('');
+  $('#empty').classList.toggle('hide',fl.length+list.length>0);
 }
 addEventListener('hashchange',render);
+$('#newFolder').onclick=()=>{const v=prompt('اسم المجلد');if(v&&v.trim())store.add({type:'folder',name:v.trim(),folder:'root',order:foldersL().length})};
+$('#home').onclick=async e=>{
+  const b=e.target.closest('[data-fa]');
+  if(b){e.stopPropagation();const fo=items.find(x=>x.id===b.dataset.id);
+    if(b.dataset.fa==='rn'){const v=prompt('الاسم الجديد',fo.name);if(v&&v.trim())store.upd(fo.id,{name:v.trim()})}
+    if(b.dataset.fa==='del'){const kids=items.filter(x=>x.folder===fo.id);
+      if(confirm('حذف المجلد "'+fo.name+'"'+(kids.length?' وكل اللي جواه ('+kids.length+' ملف)':'')+' من الموقع؟ (الملفات بتفضل في Cloudinary)')){for(const k of kids)await store.del(k.id);await store.del(fo.id)}}
+    return}
+  const o=e.target.closest('[data-open]');if(o)location.hash='f'+o.dataset.open;
+};
 
 async function saveOrder(arr){for(let i=0;i<arr.length;i++){if(arr[i].order!==i)await store.upd(arr[i].id,{order:i})}}
 $('#list').onclick=async e=>{
@@ -182,7 +184,6 @@ function upload(f){
   row.innerHTML=`${esc(f.name)}<div class="prog"><i></i></div><span class="st">جاري الرفع...</span>`;
   $('#ups').appendChild(row);const bar=row.querySelector('i'),st=row.querySelector('.st');
   const order=inFolder(n).length;
-  if(!LIVE){store.add({folder:n,name,type,url:URL.createObjectURL(f),order});bar.style.width='100%';setTimeout(()=>row.remove(),800);return}
   const x=new XMLHttpRequest();x.open('POST',`https://api.cloudinary.com/v1_1/${cl.cloudName}/auto/upload`);
   x.upload.onprogress=e=>{if(e.lengthComputable)bar.style.width=(e.loaded/e.total*100)+'%'};
   x.onload=async()=>{try{const r=JSON.parse(x.responseText);if(!r.secure_url)throw new Error(r.error&&r.error.message||'');await store.add({folder:n,name,type,url:r.secure_url,order});row.remove()}catch(err){st.textContent='فشل الرفع: '+(err.message||'تأكد من الإعدادات أو حجم الملف');st.style.color='#c0392b'}};
