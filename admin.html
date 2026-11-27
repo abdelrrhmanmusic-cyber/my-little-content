@@ -64,6 +64,14 @@ footer{text-align:center;color:#a99bb6;font-size:13px;padding:24px 0 34px}
 input[type=text],input[type=email],input[type=password]{width:100%;padding:11px 14px;border:2px solid var(--l);border-radius:14px;font:16px 'Cairo';margin:6px 0;direction:ltr;text-align:right}
 .login{max-width:360px;margin:50px auto;background:#fff;border-radius:22px;padding:24px;box-shadow:0 3px 14px rgba(96,52,128,.1)}
 .err{color:#c0392b;font-size:14px;min-height:20px}
+
+.dlg{position:fixed;inset:0;background:rgba(40,20,60,.45);display:flex;align-items:center;justify-content:center;z-index:99;padding:20px}
+.dlg .bx{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.25);text-align:center}
+.dlg h3{margin:0 0 14px;color:var(--p);font-size:18px;line-height:1.5}
+.dlg input{width:100%;box-sizing:border-box;padding:12px;border:2px solid var(--l);border-radius:14px;font:inherit;font-size:16px;margin-bottom:14px;text-align:right}
+.dlg .bs{display:flex;gap:10px;justify-content:center}
+.dlg button{font:inherit;border:0;border-radius:999px;padding:10px 24px;cursor:pointer;background:var(--l);color:var(--p)}
+.dlg button.ok{background:var(--c);color:#fff}
 </style>
 </head>
 <body>
@@ -143,14 +151,29 @@ function render(){
   $('#list').innerHTML=list.map((x,i)=>`<div class="row" draggable="true" data-id="${x.id}"><span class="hnd">⋮⋮</span><div class="nm">${esc(x.name||'')}<div class="tp">${TYPE[x.type]||'ملف'}</div></div><button class="ar" data-a="up" data-id="${x.id}" ${i==0?'disabled':''}>↑</button><button class="ar" data-a="dn" data-id="${x.id}" ${i==list.length-1?'disabled':''}>↓</button><button class="b s sm" data-a="rn" data-id="${x.id}">اسم</button><button class="b s sm" data-a="del" data-id="${x.id}">حذف</button></div>`).join('');
   $('#empty').classList.toggle('hide',fl.length+list.length>0);
 }
+
+function dlg(title,withInput,def,okText){return new Promise(res=>{
+  const d=document.createElement('div');d.className='dlg';
+  d.innerHTML='<div class="bx"><h3></h3>'+(withInput?'<input type="text">':'')+'<div class="bs"><button class="ok">'+okText+'</button><button class="no">إلغاء</button></div></div>';
+  d.querySelector('h3').textContent=title;
+  const inp=d.querySelector('input');if(inp)inp.value=def||'';
+  const done=v=>{d.remove();res(v)};
+  d.querySelector('.ok').onclick=()=>done(withInput?inp.value:true);
+  d.querySelector('.no').onclick=()=>done(withInput?null:false);
+  d.onclick=e=>{if(e.target===d)done(withInput?null:false)};
+  d.onkeydown=e=>{if(e.key==='Enter')d.querySelector('.ok').click();if(e.key==='Escape')d.querySelector('.no').click()};
+  document.body.appendChild(d);if(inp){inp.focus();inp.select()}else d.querySelector('.ok').focus();
+})}
+const askName=(t,def)=>dlg(t,true,def,'تمام');
+const askYes=t=>dlg(t,false,'','حذف');
 addEventListener('hashchange',render);
-$('#newFolder').onclick=()=>{const v=prompt('اسم المجلد');if(v&&v.trim())store.add({type:'folder',name:v.trim(),folder:'root',order:foldersL().length})};
+$('#newFolder').onclick=async()=>{const v=await askName('اسم المجلد','');if(v&&v.trim())store.add({type:'folder',name:v.trim(),folder:'root',order:foldersL().length})};
 $('#home').onclick=async e=>{
   const b=e.target.closest('[data-fa]');
   if(b){e.stopPropagation();const fo=items.find(x=>x.id===b.dataset.id);
-    if(b.dataset.fa==='rn'){const v=prompt('الاسم الجديد',fo.name);if(v&&v.trim())store.upd(fo.id,{name:v.trim()})}
+    if(b.dataset.fa==='rn'){const v=await askName('الاسم الجديد',fo.name);if(v&&v.trim())store.upd(fo.id,{name:v.trim()})}
     if(b.dataset.fa==='del'){const kids=items.filter(x=>x.folder===fo.id);
-      if(confirm('حذف المجلد "'+fo.name+'"'+(kids.length?' وكل اللي جواه ('+kids.length+' ملف)':'')+' من الموقع؟ (الملفات بتفضل في Cloudinary)')){for(const k of kids)await store.del(k.id);await store.del(fo.id)}}
+      if(await askYes('حذف المجلد "'+fo.name+'"'+(kids.length?' وكل اللي جواه ('+kids.length+' ملف)':'')+' من الموقع؟ (الملفات بتفضل في Cloudinary)')){for(const k of kids)await store.del(k.id);await store.del(fo.id)}}
     return}
   const o=e.target.closest('[data-open]');if(o)location.hash='f'+o.dataset.open;
 };
@@ -161,8 +184,8 @@ $('#list').onclick=async e=>{
   const n=cur(),list=inFolder(n),i=list.findIndex(x=>x.id===b.dataset.id),a=b.dataset.a;
   if(a==='up'&&i>0){[list[i-1],list[i]]=[list[i],list[i-1]];await saveOrder(list)}
   if(a==='dn'&&i<list.length-1){[list[i+1],list[i]]=[list[i],list[i+1]];await saveOrder(list)}
-  if(a==='rn'){const v=prompt('الاسم الجديد',list[i].name);if(v&&v.trim())store.upd(list[i].id,{name:v.trim()})}
-  if(a==='del'&&confirm('حذف "'+list[i].name+'" من الموقع؟ (الملف نفسه بيفضل في Cloudinary)')){await store.del(list[i].id);await saveOrder(inFolder(n))}
+  if(a==='rn'){const v=await askName('الاسم الجديد',list[i].name);if(v&&v.trim())store.upd(list[i].id,{name:v.trim()})}
+  if(a==='del'&&await askYes('حذف "'+list[i].name+'" من الموقع؟ (الملف نفسه بيفضل في Cloudinary)')){await store.del(list[i].id);await saveOrder(inFolder(n))}
 };
 /* سحب وإفلات (للكمبيوتر). على الموبايل استخدم الأسهم */
 let dragId=null;
