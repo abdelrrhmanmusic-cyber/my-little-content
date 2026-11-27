@@ -1,4 +1,3 @@
-/* ===== إعدادات الموقع (مشروع Firebase: my-little-reader-content) ===== */
 window.APP_CONFIG = {
   firebase: {
     apiKey: "AIzaSyBtpyNRJS1-QlVZA_MLJNp4UynmeSDRxRE",
